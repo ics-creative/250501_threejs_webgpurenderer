@@ -2,38 +2,99 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <title>Three.js ベンチマーク選択</title>
+  <title>Three.js 描画ベンチマーク</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    body {
-      font-family: sans-serif;
-      padding: 20px;
-      line-height: 1.6;
-    }
-    ul {
-      list-style: none;
-      padding: 0;
-    }
-    li {
-      margin-bottom: 10px;
-    }
-    a {
-      text-decoration: none;
-      color: #007bff;
-    }
-    a:hover {
-      text-decoration: underline;
-    }
-  </style>
+  <meta name="text-scale" content="scale">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <h1>Three.js ベンチマーク選択</h1>
-  <p>実行したいベンチマークを選択してください。</p>
-  <ul>
-    <li><a href="webgl.html">WebGL (個別メッシュ)</a></li>
-    <li><a href="webgpu.html">WebGPU (個別メッシュ)</a></li>
-    <li><a href="webgl_instanced.html">WebGL (InstancedMesh)</a></li>
-    <li><a href="webgpu_instanced.html">WebGPU (InstancedMesh)</a></li>
-  </ul>
+<body class="benchmark-index">
+  <main>
+    <h1>Three.js 描画ベンチマーク</h1>
+    <p class="version">Three.js r187</p>
+    <p>WebGLとWebGPUで立方体を描画し、同じ個数でのFPSを比べます。自動計測では、約60 FPSで描画できる個数を探します。</p>
+
+    <div class="count-control">
+      <label for="count">立方体の個数</label>
+      <select id="count">
+        <option value="1000">1,000</option>
+        <option value="5000">5,000</option>
+        <option value="10000" selected>10,000</option>
+        <option value="20000">20,000</option>
+        <option value="30000">30,000</option>
+        <option value="50000">50,000</option>
+        <option value="auto">自動計測</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th scope="col">描画方法</th><th scope="col">WebGL</th><th scope="col">WebGPU</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">個別のMesh</th>
+          <td><a href="webgl.html?count=10000" aria-label="個別のMeshをWebGLで計測する">計測する</a></td>
+          <td><a href="webgpu.html?count=10000" aria-label="個別のMeshをWebGPUで計測する">計測する</a></td>
+        </tr>
+        <tr>
+          <th scope="row">InstancedMesh</th>
+          <td><a href="webgl_instanced.html?count=10000" aria-label="InstancedMeshをWebGLで計測する">計測する</a></td>
+          <td><a href="webgpu_instanced.html?count=10000" aria-label="InstancedMeshをWebGPUで計測する">計測する</a></td>
+        </tr>
+        <tr>
+          <th scope="row">BundleGroup</th>
+          <td>—</td>
+          <td><a href="webgpu_bundle.html?count=10000" aria-label="BundleGroupをWebGPUで計測する">計測する</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+
+  <footer>
+    <ul>
+      <li><a href="https://ics.media/entry/250501/" target="_blank">WebGPU対応のThree.jsのはじめ方</a></li>
+      <li><a href="https://ics.media/entry/261030/" target="_blank">WebGPU版のThree.jsで大量オブジェクトの描画負荷を最適化するBundleGroup</a></li>
+    </ul>
+  </footer>
+
+  <script type="module">
+    const count = document.getElementById("count");
+    const benchmarkLinks = document.querySelectorAll("table a");
+    const storageKey = "threejs-benchmark-count";
+
+    function updateLinks() {
+      for (const link of benchmarkLinks) {
+        const url = new URL(link.href);
+        if (count.value === "auto") {
+          url.searchParams.delete("count");
+        } else {
+          url.searchParams.set("count", count.value);
+        }
+        link.href = url.href;
+      }
+    }
+
+    count.addEventListener("change", () => {
+      updateLinks();
+      try {
+        sessionStorage.setItem(storageKey, count.value);
+      } catch {
+        // 保存できない場合も、選んだ個数で計測を開始できる。
+      }
+    });
+
+    // ブラウザーの「戻る」とデモからの戻り先で、前回の選択を復元する。
+    window.addEventListener("pageshow", () => {
+      try {
+        const savedCount = sessionStorage.getItem(storageKey);
+        if (Array.from(count.options).some((option) => option.value === savedCount)) {
+          count.value = savedCount;
+        }
+      } catch {
+        // 保存を使えない環境では、セレクトの現在値を使う。
+      }
+      updateLinks();
+    });
+  </script>
 </body>
-</html> 
+</html>
